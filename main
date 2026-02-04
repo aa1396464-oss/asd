@@ -1,0 +1,331 @@
+<!DOCTYPEl>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chat Hub</title>
+    <style>
+        /* Основные стили */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* Светлая тема */
+        body.light {
+            background-color: #ffffff;
+            color: #000000;
+        }
+
+        /* Тёмная тема */
+        body.dark {
+            background-color: #121212;
+            color: #ffffff;
+        }
+
+        header {
+            padding: 10px;
+            text-align: center;
+            border-bottom: 1px solid #ccc;
+        }
+
+        #theme-toggle {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 20px; /* Закруглённые кнопки */
+            cursor: pointer;
+        }
+
+        #account-section {
+            padding: 20px;
+            display: none;
+        }
+
+        #chat-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            display: none;
+        }
+
+        #ai-selector {
+            margin-bottom: 20px;
+        }
+
+        #chat-window {
+            flex: 1;
+            border: 1px solid #ccc;
+            padding: 10px;
+            overflow-y: auto;
+            margin-bottom: 10px;
+            border-radius: 10px;
+        }
+
+        #input-area {
+            display: flex;
+        }
+
+        #user-input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 20px 0 0 20px; /* Закруглённые углы */
+        }
+
+        #send-btn {
+            padding: 10px 20px;
+            border: none;
+            background-color: #007bff;
+            color: white;
+            cursor: pointer;
+            border-radius: 0 20px 20px 0; /* Закруглённые кнопки */
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            background-color: #007bff;
+            color: white;
+            cursor: pointer;
+            border-radius: 20px; /* Закруглённые кнопки */
+            margin: 5px;
+        }
+
+        input {
+            padding: 10px;
+            margin: 5px 0;
+            width: 100%;
+            box-sizing: border-box;
+            border-radius: 10px;
+            border: 1px solid #ccc;
+        }
+
+        .message {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        .user-message {
+            background-color: #e0f7fa;
+            align-self: flex-end;
+        }
+
+        .ai-message {
+            background-color: #f1f8e9;
+            align-self: flex-start;
+        }
+
+        body.dark .message.user-message {
+            background-color: #424242;
+        }
+
+        body.dark .message.ai-message {
+            background-color: #616161;
+        }
+
+        body.dark input, body.dark #chat-window {
+            background-color: #333;
+            color: #fff;
+            border-color: #555;
+        }
+
+        body.dark button {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body class="light">
+    <header>
+        <h1>AI Chat Hub</h1>
+        <button id="theme-toggle">Переключить тему</button>
+    </header>
+
+    <section id="account-section">
+        <h2>Настройка аккаунта</h2>
+        <p>Введите ваши API-ключи для доступа к нейросетям.</p>
+        <label for="openai-key">OpenAI (ChatGPT) API Key:</label>
+        <input type="text" id="openai-key" placeholder="sk-...">
+
+        <label for="deepseek-key">DeepSeek API Key:</label>
+        <input type="text" id="deepseek-key" placeholder="ds-...">
+
+        <label for="xai-key">xAI (Grok) API Key:</label>
+        <input type="text" id="xai-key" placeholder="xai-...">
+
+        <button id="save-keys">Сохранить ключи</button>
+    </section>
+
+    <section id="chat-section">
+        <h2>Чат с ИИ</h2>
+        <select id="ai-selector">
+            <option value="chatgpt">ChatGPT (OpenAI)</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="grok">Grok (xAI)</option>
+        </select>
+
+        <div id="chat-window"></div>
+
+        <div id="input-area">
+            <input type="text" id="user-input" placeholder="Введите сообщение...">
+            <button id="send-btn">Отправить</button>
+        </div>
+    </section>
+
+    <script>
+        // Хранение ключей в localStorage
+        const apiKeys = {
+            openai: localStorage.getItem('openai-key') || '',
+            deepseek: localStorage.getItem('deepseek-key') || '',
+            xai: localStorage.getItem('xai-key') || ''
+        };
+
+        // Проверка, есть ли ключи
+        if (!apiKeys.openai || !apiKeys.deepseek || !apiKeys.xai) {
+            document.getElementById('account-section').style.display = 'block';
+        } else {
+            document.getElementById('chat-section').style.display = 'flex';
+        }
+
+        // Сохранение ключей
+        document.getElementById('save-keys').addEventListener('click', () => {
+            apiKeys.openai = document.getElementById('openai-key').value;
+            apiKeys.deepseek = document.getElementById('deepseek-key').value;
+            apiKeys.xai = document.getElementById('xai-key').value;
+
+            localStorage.setItem('openai-key', apiKeys.openai);
+            localStorage.setItem('deepseek-key', apiKeys.deepseek);
+            localStorage.setItem('xai-key', apiKeys.xai);
+
+            if (apiKeys.openai && apiKeys.deepseek && apiKeys.xai) {
+                document.getElementById('account-section').style.display = 'none';
+                document.getElementById('chat-section').style.display = 'flex';
+            } else {
+                alert('Пожалуйста, введите все ключи.');
+            }
+        });
+
+        // Переключение темы
+        const body = document.body;
+        const themeToggle = document.getElementById('theme-toggle');
+        themeToggle.addEventListener('click', () => {
+            if (body.classList.contains('light')) {
+                body.classList.remove('light');
+                body.classList.add('dark');
+                themeToggle.textContent = 'Светлая тема';
+            } else {
+                body.classList.remove('dark');
+                body.classList.add('light');
+                themeToggle.textContent = 'Тёмная тема';
+            }
+        });
+
+        // Чат логика
+        const chatWindow = document.getElementById('chat-window');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const aiSelector = document.getElementById('ai-selector');
+
+        sendBtn.addEventListener('click', sendMessage);
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        async function sendMessage() {
+            const message = userInput.value.trim();
+            if (!message) return;
+
+            addMessage('user', message);
+            userInput.value = '';
+
+            const selectedAI = aiSelector.value;
+            let response = '';
+
+            try {
+                if (selectedAI === 'chatgpt') {
+                    response = await chatWithOpenAI(message);
+                } else if (selectedAI === 'deepseek') {
+                    response = await chatWithDeepSeek(message);
+                } else if (selectedAI === 'grok') {
+                    response = await chatWithXAI(message);
+                }
+            } catch (error) {
+                response = 'Ошибка: ' + error.message;
+            }
+
+            addMessage('ai', response);
+        }
+
+        function addMessage(sender, text) {
+            const div = document.createElement('div');
+            div.classList.add('message', sender === 'user' ? 'user-message' : 'ai-message');
+            div.textContent = text;
+            chatWindow.appendChild(div);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        // API вызовы (замените на реальные endpoints и модели)
+        async function chatWithOpenAI(message) {
+            if (!apiKeys.openai) throw new Error('Нет ключа OpenAI');
+            const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${apiKeys.openai}`
+                },
+                body: JSON.stringify({
+                    model: 'gpt-3.5-turbo', // Или gpt-4
+                    messages: [{ role: 'user', content: message }]
+                })
+            });
+            const data = await response.json();
+            return data.choices[0].message.content;
+        }
+
+        async function chatWithDeepSeek(message) {
+            if (!apiKeys.deepseek) throw new Error('Нет ключа DeepSeek');
+            // Предполагаемый endpoint DeepSeek (замените на реальный)
+            const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${apiKeys.deepseek}`
+                },
+                body: JSON.stringify({
+                    model: 'deepseek-chat', // Пример модели
+                    messages: [{ role: 'user', content: message }]
+                })
+            });
+            const data = await response.json();
+            return data.choices[0].message.content;
+        }
+
+        async function chatWithXAI(message) {
+            if (!apiKeys.xai) throw new Error('Нет ключа xAI');
+            // Предполагаемый endpoint xAI/Grok (замените на реальный, если доступен)
+            const response = await fetch('https://api.x.ai/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${apiKeys.xai}`
+                },
+                body: JSON.stringify({
+                    model: 'grok-1', // Пример модели
+                    messages: [{ role: 'user', content: message }]
+                })
+            });
+            const data = await response.json();
+            return data.choices[0].message.content;
+        }
+    </script>
+</body>
+</html> htm
